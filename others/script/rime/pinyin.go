@@ -401,6 +401,9 @@ func Pinyin(dictPath string) {
 			log.Fatalln("分割错误：", line)
 		}
 		lines[i] = text + "\t" + code
+		if len(parts) == 3 && parts[2] != "" {
+			lines[i] += "\t" + parts[2]
+		}
 	}
 
 	// 写入
