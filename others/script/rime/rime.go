@@ -132,7 +132,7 @@ func contains(arr []string, item string) bool {
 	return false
 }
 
-// AddWeight  为 ext、tencent 没权重的词条加上权重，有权重的改为 weight
+// AddWeight  只为缺少权重的词条补充默认值，保留已有词频。
 func AddWeight(dictPath string, weight int) {
 	// 控制台输出
 	printlnTimeCost("加权重\t"+path.Base(dictPath), time.Now())
@@ -156,13 +156,9 @@ func AddWeight(dictPath string, weight int) {
 		if line == "" {
 			continue
 		}
-		// 修改权重为传入的 weight，没有就加上
 		parts := strings.Split(line, "\t")
-		_, err := strconv.Atoi(parts[len(parts)-1])
-		if err != nil {
+		if _, err := strconv.Atoi(parts[len(parts)-1]); err != nil {
 			lines[i] = line + "\t" + strconv.Itoa(weight)
-		} else {
-			lines[i] = strings.Join(parts[:len(parts)-1], "\t") + "\t" + strconv.Itoa(weight)
 		}
 	}
 
