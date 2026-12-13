@@ -37,7 +37,7 @@ func main() {
 	rime.Pinyin(rime.ExtPath)
 	fmt.Println("--------------------------------------------------")
 
-	// 为 ext、tencent 没权重的词条加上权重，有权重的改为下面设置的权重
+	// 仅为 ext、tencent 中缺少权重的词条补充默认权重
 	rime.AddWeight(rime.ExtPath, 100)
 	rime.AddWeight(rime.TencentPath, 100)
 	fmt.Println("--------------------------------------------------")
