@@ -187,6 +187,12 @@ $weakNetworkTest | Format-List
 Lua 覆盖它。弱网测试不访问公网、不发送 `F24`：它模拟 Google worker 阻塞 10 秒，
 要求搜狗连续两次及时返回、500 ms 硬截止生效且 helper 心跳持续更新。
 
+Windows 使用云拼音仓库 [930b3d8](https://github.com/skykeyjoker/rime-cloud-pinyin-async/commit/930b3d84e26c26d8dd2a667015d3551b669bc796)
+引入的用户登录任务。此处的 Lua 另含会话关闭时释放用户词库引用的修复，
+请保留本分支版本。初始化时 Lua 只检查心跳，绝不通过 shell 启动 helper。
+旧版同步启动可能在 Windows Terminal 与小狼毫相互等待时阻塞输入。
+弱网测试也会启动独立测试进程。若部署期间要求完全停用 helper，将该测试推迟到允许启动后。
+
 ### 3.2 下载并校验最新万象 LTS
 
 先下载到用户目录之外，网络或校验失败时不得修改现有配置：
@@ -196,7 +202,7 @@ $stage = Join-Path $env:TEMP ("rime-ice-stage-" + [Guid]::NewGuid().ToString('N'
 New-Item -ItemType Directory -Path $stage | Out-Null
 $modelStage = Join-Path $stage 'wanxiang-lts-zh-hans.gram'
 $release = Invoke-RestMethod `
-  'https://api.github.com/repos/amzxyz/RIME-LMDG/releases/tags/LTS'
+  'https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/tags/LTS'
 $asset = $release.assets |
   Where-Object name -eq 'wanxiang-lts-zh-hans.gram' |
   Select-Object -First 1
@@ -221,6 +227,14 @@ if ($asset.digest -and $asset.digest -match '^sha256:(.+)$' -and
 
 ## 四、停止小狼毫、备份并导出学习数据
 
+升级已注册登录任务的安装时，先执行以下命令，避免替换程序期间由任务重启。
+首次从旧版升级时也要检查并停止本会话中对应目录的旧 helper。
+
+```powershell
+$taskManager = Join-Path $cloudRepo 'platforms\windows\manage-helper.ps1'
+& $taskManager -Action Uninstall
+```
+
 先正常退出：
 
 ```powershell
@@ -230,6 +244,8 @@ if (Get-Process WeaselServer -ErrorAction SilentlyContinue) {
     throw 'WeaselServer is still running; stop here.'
 }
 Get-Process cloud_pinyin_async_helper -ErrorAction SilentlyContinue |
+  Where-Object { $_.Path -eq (Join-Path $rimeUser 'cloud_pinyin_async_helper.exe') -and
+    $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId } |
   Stop-Process -ErrorAction Stop
 ```
 
@@ -446,6 +462,22 @@ if ($LASTEXITCODE -ne 0) { throw 'Final Weasel deployment failed.' }
 Start-Process -FilePath $weaselServer.FullName
 ```
 
+### 6.1 按需启用登录任务
+
+先验证本地输入。helper 暂停时，日志中的心跳不可用提示符合预期。
+只有在允许启动云拼音后才执行以下命令。安装会立即启动进程，后续由当前用户登录触发。
+同时只保留一个同用户的登录任务。若使用了临时停用文件名，先恢复标准文件名。
+
+```powershell
+& (Join-Path $cloudRepo 'platforms\windows\manage-helper.ps1') -Action Install -RimeUserDir $rimeUser
+$taskName = 'RimeCloudPinyinAsync-' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+Get-ScheduledTask -TaskName $taskName | Select-Object TaskName, State
+Get-Process cloud_pinyin_async_helper | Select-Object Id, Path
+```
+
+核实心跳每约 2 秒更新。停止服务时用同一脚本的 `-Action Uninstall`，
+避免任务在异常退出后重试。若发布后卡顿仍发生，应另查全局 F24 刷新和候选重建耗时。
+
 ## 七、结构与功能验收
 
 先检查生成配置：
@@ -491,8 +523,8 @@ Get-ChildItem -LiteralPath $rimeUser -Force -Filter 'rime_frost*'
    颜文字词典，且等待超过云查询延迟后仍不出现 `☁搜`、`☁谷` 或 `☁搜谷`。
 9. 主键盘 Enter 和数字小键盘 Enter 都能直接上屏未转换的英文拼音。
 10. 验证迁移前记录的个人词条、私有短语、候选数量、字体、主题和布局。
-11. 保持 `cloud_pinyin_async/delay_ms: 300`；停止输入约 0.3 秒后出现
-    `☁搜`/`☁谷`，网络查询期间本地按键无卡顿。
+11. 保持 `cloud_pinyin_async/delay_ms: 300`。停输约 0.3 秒后开始查询，
+    有新增结果时出现 `☁搜` 或 `☁谷`，网络查询期间本地按键无卡顿。
 12. 检查 `cloud_pinyin_async.log` 的最新 `helper started` 行包含
     `scheduler=bounded-workers`。弱网或 DNS 阻塞超过 `timeout_ms` 时应出现
     `query deadline`，但 heartbeat 仍每 2 秒前进，后续搜狗请求仍可返回；普通输入
@@ -534,7 +566,8 @@ helper 会在用户目录保存 request、response、heartbeat 和 log。它们�
 
 ## 十、回滚与清理
 
-任一核心验收失败时，先保留日志、`$legacy` 和 `$backup`。完整回滚：
+已注册登录任务时先执行第 4 节的卸载命令。任一核心验收失败时，
+先保留日志、`$legacy` 和 `$backup`。完整回滚：
 
 ```powershell
 & $weaselServer.FullName /q

@@ -14,7 +14,6 @@ local REFILL_MARKER = "-refill-"
 local REQUEST_FILE = "cloud_pinyin_async.request"
 local RESPONSE_FILE = "cloud_pinyin_async.response"
 local HEARTBEAT_FILE = "cloud_pinyin_async.heartbeat"
-local HELPER_FILE = "cloud_pinyin_async_helper.exe"
 local LOCAL_DUPLICATE_SCAN_LIMIT = 50
 local RESPONSE_MAGIC = "RIME_CLOUD_V1"
 
@@ -23,7 +22,6 @@ local response_history = {}
 local response_order = {}
 local cached_response_text = nil
 local cached_response = nil
-local last_helper_launch = 0
 local recent_cloud_codes = {}
 local recent_cloud_order = {}
 
@@ -221,35 +219,9 @@ local function helper_is_alive()
     return heartbeat and math.abs(os.time() - heartbeat) <= 6
 end
 
-local function ensure_helper()
-    if helper_is_alive() then
-        return true
-    end
-
-    local now = os.time()
-    if now - last_helper_launch < 5 then
-        return false
-    end
-    last_helper_launch = now
-
-    local helper_path = path(HELPER_FILE):gsub("/", "\\")
-    local data_path = user_dir:gsub("/", "\\")
-    local probe = io.open(path(HELPER_FILE), "rb")
-    if not probe then
-        log.error("[cloud_pinyin_async] helper is missing: " .. helper_path)
-        return false
-    end
-    probe:close()
-
-    local command = 'cmd.exe /d /c start "" /b "' .. helper_path .. '" "' .. data_path .. '"'
-    os.execute(command)
-    return true
-end
 
 local function write_request(request_id, context_input, query_input, config, overrides)
-    -- Never launch a process from an input/update callback. The processor init
-    -- performs the single best-effort startup; if the helper later disappears,
-    -- local input keeps working and the next engine initialization retries.
+    -- The helper runs independently under the user's login service.
     overrides = overrides or {}
     local file = io.open(path(REQUEST_FILE), "wb")
     if not file then
@@ -728,7 +700,9 @@ local function processor_init(env)
         learn_pending(current, env)
     end)
 
-    ensure_helper()
+    if not helper_is_alive() then
+        log.error("[cloud_pinyin_async] helper is not running; check the Windows scheduled task")
+    end
     schedule_context(context, env)
 end
 
