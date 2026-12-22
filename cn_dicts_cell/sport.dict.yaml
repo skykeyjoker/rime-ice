@@ -13275,3 +13275,26 @@ use_preset_vocabulary: true
 中羽	zhong yu	165
 同宽	tong kuan	10
 肩同宽	jian tong kuan	10
+
+# 2026-12-03 新增：知乎热榜运动员名（1 词）
+周恺	zhou kai	0
+
+# 2026-12-08 新增：知乎热榜缺词（1 词）
+巴甲	ba jia	0
+
+# 2026-12-19 新增：知乎热榜缺词（7 词）
+近网	jin wang	0
+远网	yuan wang	0
+放网	fang wang	0
+放远网	fang yuan wang	0
+每球得分制	mei qiu de fen zhi	0
+坤莹	kun ying	0
+谭宁	tan ning	0
+
+# 2026-12-20 新增：知乎热榜缺词（6 词）
+重杀	zhong sha	0
+平球	ping qiu	0
+抽压	chou ya	0
+切击	qie ji	0
+劈球	pi qiu	0
+软吊	ruan diao	0
