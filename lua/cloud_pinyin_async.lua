@@ -750,6 +750,9 @@ local function processor_fini(env)
     if env.memory and env.memory.disconnect then
         env.memory:disconnect()
     end
+    -- Fcitx sync opens the database immediately after destroying this session.
+    env.memory = nil
+    collectgarbage("collect")
 end
 
 local function processor_func(key, env)
@@ -856,9 +859,16 @@ local function translator_func(input, segment, env)
     end
 end
 
+local function translator_fini(env)
+    -- The auxiliary script translator also owns a user dictionary reference.
+    env.main_translator = nil
+    collectgarbage("collect")
+end
+
 M.translator = {
     init = translator_init,
     func = translator_func,
+    fini = translator_fini,
 }
 
 local function filter_init(env)
