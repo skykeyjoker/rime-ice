@@ -1,8 +1,8 @@
 # Advance these values only after AGENT_UPSTREAM_UPDATE.md has been completed.
-reviewed_at: "2026-11-02"
-ice_main: "99662ba01e3affa6a0f009174ca530b887bac3b6"
+reviewed_at: "2026-12-22"
+ice_main: "a324536f15d62f0f46315c4ee93f58d01d294342"
 ice_release: "2026.06.30"
 ice_release_commit: "6810e8916d160498620a16fef2135956fecbd485"
-frost_master: "328ded2ac3978c0a2b56c18b9d7ec05dd8b18130"
-frost_release: "1.0.4"
-frost_release_commit: "89ad92e450f9a5f4dcc2de67ba28004f9af0cc1e"
+frost_master: "e69c8d9994ddc378d63a3f6e60e9122e9f29da9b"
+frost_release: "1.0.6"
+frost_release_commit: "de85879ba1f92a894ba206c27402c84d5cc5d9f7"
